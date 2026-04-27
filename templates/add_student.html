@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+
+{% block title %}Add Student - AttendanceApp{% endblock %}
+
+{% block content %}
+<div class="container mt-4 mb-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="bi bi-person-plus"></i> Add New Student</h4>
+                </div>
+                <div class="card-body">
+                    <form id="addStudentForm">
+                        <div class="mb-3">
+                            <label for="studentName" class="form-label">Student Name</label>
+                            <input type="text" class="form-control" id="studentName" placeholder="Enter student name"
+                                required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="rollNumber" class="form-label">Roll Number</label>
+                            <input type="text" class="form-control" id="rollNumber" placeholder="Enter roll number"
+                                required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="streamSelect" class="form-label">Stream</label>
+                            <select class="form-select" id="streamSelect" required>
+                                <option value="">Select stream...</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="yearInput" class="form-label">Year</label>
+                            <input type="text" class="form-control" id="yearInput" placeholder="Year (auto-filled)"
+                                readonly>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-save"></i> Save Student
+                            </button>
+                            <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left"></i> Back to Dashboard
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Stream Management -->
+            <div class="card shadow mt-4">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0"><i class="bi bi-journal"></i> Stream Management</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addStreamModal">
+                            <i class="bi bi-plus-circle"></i> Add New Stream
+                        </button>
+                        <button class="btn btn-danger" id="deleteStreamBtn">
+                            <i class="bi bi-trash"></i> Delete Selected Stream
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Stream Modal -->
+<div class="modal fade" id="addStreamModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add New Stream</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addStreamForm">
+                    <div class="mb-3">
+                        <label for="streamName" class="form-label">Stream Name</label>
+                        <input type="text" class="form-control" id="streamName" placeholder="e.g., BCA, BBA, MCA"
+                            required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="streamYear" class="form-label">Year</label>
+                        <input type="text" class="form-control" id="streamYear" placeholder="e.g., 2023, 2024" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="saveStreamBtn">Save Stream</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Load streams on page load
+    document.addEventListener('DOMContentLoaded', function () {
+        loadStreams();
+
+        // Event listeners
+        document.getElementById('addStudentForm').addEventListener('submit', addStudent);
+        document.getElementById('saveStreamBtn').addEventListener('click', addStream);
+        document.getElementById('deleteStreamBtn').addEventListener('click', deleteStream);
+        document.getElementById('streamSelect').addEventListener('change', updateYear);
+    });
+
+    // Load streams
+    function loadStreams() {
+        fetch('/get-streams')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const select = document.getElementById('streamSelect');
+                    select.innerHTML = '<option value="">Select stream...</option>';
+
+                    data.streams.forEach(stream => {
+                        const option = document.createElement('option');
+                        option.value = JSON.stringify({ name: stream.name, year: stream.year });
+                        option.textContent = `${stream.name} ${stream.year}`;
+                        option.dataset.year = stream.year;
+                        select.appendChild(option);
+                    });
+                }
+            })
+            .catch(error => console.error('Error loading streams:', error));
+    }
+
+    // Update year when stream is selected
+    function updateYear() {
+        const select = document.getElementById('streamSelect');
+        const selectedOption = select.options[select.selectedIndex];
+        const yearInput = document.getElementById('yearInput');
+
+        if (selectedOption.dataset.year) {
+            yearInput.value = selectedOption.dataset.year;
+        } else {
+            yearInput.value = '';
+        }
+    }
+
+    // Add student
+    function addStudent(e) {
+        e.preventDefault();
+
+        const name = document.getElementById('studentName').value.trim();
+        const rollno = document.getElementById('rollNumber').value.trim();
+        const streamSelect = document.getElementById('streamSelect');
+        const year = document.getElementById('yearInput').value.trim();
+
+        if (!streamSelect.value) {
+            showToast('Please select a stream', 'error');
+            return;
+        }
+
+        const streamData = JSON.parse(streamSelect.value);
+
+        fetch('/add-student', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                name: name,
+                rollno: rollno,
+                stream: streamData.name,
+                year: streamData.year
+            })
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showToast('Student added successfully!', 'success');
+                    document.getElementById('addStudentForm').reset();
+                } else {
+                    showToast('Failed to add student: ' + data.error, 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showToast('Error adding student', 'error');
+            });
+    }
+
+    // Add stream
+    function addStream() {
+        const name = document.getElementById('streamName').value.trim();
+        const year = document.getElementById('streamYear').value.trim();
+
+        if (!name || !year) {
+            showToast('Please enter both name and year', 'error');
+            return;
+        }
+
+        fetch('/add-stream', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, year })
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showToast('Stream added successfully!', 'success');
+                    document.getElementById('addStreamForm').reset();
+                    bootstrap.Modal.getInstance(document.getElementById('addStreamModal')).hide();
+                    loadStreams();
+                } else {
+                    showToast('Failed to add stream: ' + data.error, 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showToast('Error adding stream', 'error');
+            });
+    }
+
+    // Delete stream
+    function deleteStream() {
+        const select = document.getElementById('streamSelect');
+
+        if (!select.value) {
+            showToast('Please select a stream to delete', 'error');
+            return;
+        }
+
+        const streamData = JSON.parse(select.value);
+        const streamId = (streamData.name + streamData.year).replace(/\s+/g, '').toLowerCase();
+
+        if (!confirm(`Are you sure you want to delete ${streamData.name} ${streamData.year}? All students in this stream will be deleted.`)) {
+            return;
+        }
+
+        fetch(`/delete-stream/${streamId}`, {
+            method: 'DELETE'
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showToast('Stream deleted successfully!', 'success');
+                    loadStreams();
+                } else {
+                    showToast('Failed to delete stream: ' + data.error, 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showToast('Error deleting stream', 'error');
+            });
+    }
+
+    // Show toast notification
+    function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        toast.className = `toast-notification toast-${type}`;
+        toast.textContent = message;
+        document.body.appendChild(toast);
+
+        setTimeout(() => {
+            toast.classList.add('show');
+        }, 100);
+
+        setTimeout(() => {
+            toast.classList.remove('show');
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    }
+</script>
+{% endblock %}

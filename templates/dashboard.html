@@ -1,0 +1,385 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - AttendanceApp{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4 mb-5">
+    <div class="row">
+        <div class="col-12">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3><i class="bi bi-house-door"></i> Dashboard</h3>
+                <div class="date-picker-container">
+                    <label for="selectedDate" class="me-2">Date:</label>
+                    <input type="date" id="selectedDate" class="form-control form-control-sm d-inline-block"
+                        style="width: auto;" value="">
+                </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label for="streamFilter" class="form-label">Filter by Stream</label>
+                    <select id="streamFilter" class="form-select">
+                        <option value="All">All Streams</option>
+                    </select>
+                </div>
+                <div class="col-md-8">
+                    <label for="searchInput" class="form-label">Search Students</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input type="text" id="searchInput" class="form-control"
+                            placeholder="Search by name, roll number, or stream...">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Students Grid -->
+            <div id="studentsGrid" class="row g-3 mb-4">
+                <!-- Student cards will be loaded here -->
+            </div>
+
+            <!-- No Students Message -->
+            <div id="noStudentsMsg" class="text-center py-5" style="display: none;">
+                <i class="bi bi-inbox" style="font-size: 3rem; color: #ccc;"></i>
+                <p class="text-muted mt-3">No students found</p>
+                <a href="{{ url_for('add_student_page') }}" class="btn btn-primary">
+                    <i class="bi bi-person-plus"></i> Add Student
+                </a>
+            </div>
+
+            <!-- Save Button -->
+            <div class="fixed-bottom-button">
+                <button id="saveAttendanceBtn" class="btn btn-success btn-lg">
+                    <i class="bi bi-save"></i> Save Attendance
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Floating Action Button -->
+<div class="fab-container">
+    <button class="fab-main" id="fabMain">
+        <i class="bi bi-plus"></i>
+    </button>
+    <div class="fab-menu" id="fabMenu" style="display: none;">
+        <a href="{{ url_for('add_student_page') }}" class="fab-item" title="Add Student">
+            <i class="bi bi-person-plus"></i>
+            <span>Add Student</span>
+        </a>
+        <button class="fab-item" id="markHolidayBtn" title="Mark All Holiday">
+            <i class="bi bi-calendar-x"></i>
+            <span>Mark Holiday</span>
+        </button>
+    </div>
+</div>
+
+<!-- Loading Spinner -->
+<div id="loadingSpinner" class="text-center py-5" style="display: none;">
+    <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading...</span>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Dashboard JavaScript
+    let allStudents = [];
+    let filteredStudents = [];
+    let attendanceData = {};
+
+    // Set today's date
+    document.getElementById('selectedDate').valueAsDate = new Date();
+
+    // Load streams on page load
+    document.addEventListener('DOMContentLoaded', function () {
+        loadStreams();
+        loadStudents();
+
+        // Event listeners
+        document.getElementById('streamFilter').addEventListener('change', filterStudents);
+        document.getElementById('searchInput').addEventListener('input', filterStudents);
+        document.getElementById('saveAttendanceBtn').addEventListener('click', saveAttendance);
+        document.getElementById('fabMain').addEventListener('click', toggleFabMenu);
+        document.getElementById('markHolidayBtn').addEventListener('click', markAllHoliday);
+    });
+
+    // Load streams
+    function loadStreams() {
+        fetch('/get-streams')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const select = document.getElementById('streamFilter');
+                    data.streams.forEach(stream => {
+                        const option = document.createElement('option');
+                        option.value = stream.id;
+                        option.textContent = `${stream.name} ${stream.year}`;
+                        select.appendChild(option);
+                    });
+                }
+            })
+            .catch(error => console.error('Error loading streams:', error));
+    }
+
+    // Load students
+    function loadStudents() {
+        const stream = document.getElementById('streamFilter').value;
+        document.getElementById('loadingSpinner').style.display = 'block';
+        document.getElementById('studentsGrid').style.display = 'none';
+
+        fetch(`/get-students?stream=${stream}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    allStudents = data.students;
+                    filteredStudents = [...allStudents];
+                    displayStudents();
+                }
+                document.getElementById('loadingSpinner').style.display = 'none';
+            })
+            .catch(error => {
+                console.error('Error loading students:', error);
+                document.getElementById('loadingSpinner').style.display = 'none';
+            });
+    }
+
+    // Display students
+    function displayStudents() {
+        const grid = document.getElementById('studentsGrid');
+        const noMsg = document.getElementById('noStudentsMsg');
+
+        grid.innerHTML = '';
+
+        if (filteredStudents.length === 0) {
+            grid.style.display = 'none';
+            noMsg.style.display = 'block';
+            return;
+        }
+
+        grid.style.display = 'flex';
+        noMsg.style.display = 'none';
+
+        filteredStudents.forEach(student => {
+            const card = createStudentCard(student);
+            grid.appendChild(card);
+        });
+    }
+
+    // Create student card
+    function createStudentCard(student) {
+        const col = document.createElement('div');
+        col.className = 'col-md-6 col-lg-4 col-xl-3';
+
+        const statusClass = attendanceData[student.rollno] || 'neutral';
+
+        col.innerHTML = `
+        <div class="student-card ${statusClass}" data-rollno="${student.rollno}" data-stream="${student.streamId}">
+            <div class="student-info">
+                <h5 class="student-name">${student.name || 'N/A'}</h5>
+                <p class="student-details mb-1">
+                    <i class="bi bi-hash"></i> Roll: ${student.rollno || 'N/A'}
+                </p>
+                <p class="student-details mb-2">
+                    <i class="bi bi-journal"></i> Stream: ${student.streamId || 'N/A'}
+                </p>
+            </div>
+            <div class="student-actions">
+                <button class="btn btn-sm btn-outline-primary view-attendance-btn" 
+                        onclick="viewAttendance('${student.streamId}', '${student.rollno}')">
+                    <i class="bi bi-calendar-check"></i> View
+                </button>
+                <button class="btn btn-sm btn-outline-danger delete-btn" 
+                        onclick="deleteStudent('${student.streamId}', '${student.rollno}')">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </div>
+        </div>
+    `;
+
+        // Add click listener for attendance marking
+        const card = col.querySelector('.student-card');
+        card.addEventListener('click', function (e) {
+            if (!e.target.closest('.student-actions')) {
+                toggleAttendance(student.rollno, student.streamId, student.name);
+            }
+        });
+
+        return col;
+    }
+
+    // Toggle attendance (Present/Absent)
+    function toggleAttendance(rollno, streamId, name) {
+        const card = document.querySelector(`[data-rollno="${rollno}"]`);
+
+        if (card.classList.contains('holiday')) {
+            return; // Don't toggle if marked as holiday
+        }
+
+        if (card.classList.contains('present')) {
+            card.classList.remove('present');
+            card.classList.add('absent');
+            attendanceData[rollno] = { status: 'Absent', streamId, name };
+        } else if (card.classList.contains('absent')) {
+            card.classList.remove('absent');
+            card.classList.add('neutral');
+            delete attendanceData[rollno];
+        } else {
+            card.classList.add('present');
+            attendanceData[rollno] = { status: 'Present', streamId, name };
+        }
+    }
+
+    // Mark all as holiday
+    function markAllHoliday() {
+        filteredStudents.forEach(student => {
+            const card = document.querySelector(`[data-rollno="${student.rollno}"]`);
+            if (card) {
+                card.classList.remove('present', 'absent', 'neutral');
+                card.classList.add('holiday');
+                attendanceData[student.rollno] = {
+                    status: 'Holiday',
+                    streamId: student.streamId,
+                    name: student.name
+                };
+            }
+        });
+        toggleFabMenu();
+        showToast('All students marked as holiday');
+    }
+
+    // Save attendance
+    function saveAttendance() {
+        const selectedDate = document.getElementById('selectedDate').value;
+        if (!selectedDate) {
+            showToast('Please select a date', 'error');
+            return;
+        }
+
+        if (Object.keys(attendanceData).length === 0) {
+            showToast('No attendance marked', 'warning');
+            return;
+        }
+
+        // Format date to dd-MMM-yy
+        const dateObj = new Date(selectedDate);
+        const formattedDate = dateObj.toLocaleDateString('en-GB', {
+            day: '2-digit',
+            month: 'short',
+            year: '2-digit'
+        }).replace(/ /g, '-');
+
+        const attendanceList = Object.entries(attendanceData).map(([rollno, data]) => ({
+            rollno,
+            streamId: data.streamId,
+            name: data.name,
+            status: data.status
+        }));
+
+        fetch('/mark-attendance', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                attendance: attendanceList,
+                date: formattedDate
+            })
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showToast('Attendance saved successfully!', 'success');
+                    // Clear attendance data
+                    attendanceData = {};
+                    loadStudents();
+                } else {
+                    showToast('Failed to save attendance: ' + data.error, 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showToast('Error saving attendance', 'error');
+            });
+    }
+
+    // Filter students
+    function filterStudents() {
+        const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+        const streamFilter = document.getElementById('streamFilter').value;
+
+        filteredStudents = allStudents.filter(student => {
+            const matchesSearch =
+                (student.name || '').toLowerCase().includes(searchTerm) ||
+                (student.rollno || '').toLowerCase().includes(searchTerm) ||
+                (student.streamId || '').toLowerCase().includes(searchTerm);
+
+            const matchesStream = streamFilter === 'All' || student.streamId === streamFilter;
+
+            return matchesSearch && matchesStream;
+        });
+
+        displayStudents();
+    }
+
+    // View attendance
+    function viewAttendance(stream, studentId) {
+        window.location.href = `/attendance/${stream}/${studentId}`;
+    }
+
+    // Delete student
+    function deleteStudent(stream, rollno) {
+        if (!confirm(`Are you sure you want to delete student with roll number ${rollno}?`)) {
+            return;
+        }
+
+        fetch(`/delete-student/${stream}/${rollno}`, {
+            method: 'DELETE'
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showToast('Student deleted successfully', 'success');
+                    loadStudents();
+                } else {
+                    showToast('Failed to delete student: ' + data.error, 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showToast('Error deleting student', 'error');
+            });
+    }
+
+    // Toggle FAB menu
+    function toggleFabMenu() {
+        const menu = document.getElementById('fabMenu');
+        const fab = document.getElementById('fabMain');
+
+        if (menu.style.display === 'none') {
+            menu.style.display = 'flex';
+            fab.style.transform = 'rotate(45deg)';
+        } else {
+            menu.style.display = 'none';
+            fab.style.transform = 'rotate(0deg)';
+        }
+    }
+
+    // Show toast notification
+    function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        toast.className = `toast-notification toast-${type}`;
+        toast.textContent = message;
+        document.body.appendChild(toast);
+
+        setTimeout(() => {
+            toast.classList.add('show');
+        }, 100);
+
+        setTimeout(() => {
+            toast.classList.remove('show');
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    }
+</script>
+{% endblock %}

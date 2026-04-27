@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block title %}Register - AttendanceApp{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-card">
+        <!-- Logo -->
+        <div class="text-center mb-4">
+            <div class="logo-circle">
+                <i class="bi bi-person-plus"></i>
+            </div>
+            <h2 class="mt-3 mb-2">Create Account</h2>
+            <p class="text-muted">Register to get started</p>
+        </div>
+
+        <!-- Error Message -->
+        <div id="registerError" class="alert alert-danger" style="display: none;" role="alert">
+            <i class="bi bi-exclamation-triangle"></i> <span id="errorText"></span>
+        </div>
+
+        <!-- Register Form -->
+        <form id="registerForm">
+            <div class="mb-3">
+                <label for="username" class="form-label">Username</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-person"></i></span>
+                    <input type="text" class="form-control" id="username" name="username"
+                        placeholder="Choose a username" required>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label for="email" class="form-label">Email</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                    <input type="email" class="form-control" id="email" name="email" placeholder="Enter your email"
+                        required>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label for="password" class="form-label">Password</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                    <input type="password" class="form-control" id="password" name="password"
+                        placeholder="Enter password (min 6 characters)" minlength="6" required>
+                </div>
+                <small class="text-muted">Password must be at least 6 characters</small>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 mb-3" id="registerBtn">
+                <i class="bi bi-person-check"></i> Register
+            </button>
+
+            <div class="text-center">
+                <p class="mb-0">Already have an account?
+                    <a href="{{ url_for('login') }}" class="link-primary">Login</a>
+                </p>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script type="module">
+    import { getAuth, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-firestore.js";
+
+    const auth = getAuth();
+    const db = getFirestore();
+
+    document.getElementById('registerForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+
+        const username = document.getElementById('username').value.trim();
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value.trim();
+        const registerBtn = document.getElementById('registerBtn');
+        const errorDiv = document.getElementById('registerError');
+        const errorText = document.getElementById('errorText');
+
+        if (!username || !email || password.length < 6) {
+            errorText.textContent = 'All fields required (password ≥ 6 chars)';
+            errorDiv.style.display = 'block';
+            return;
+        }
+
+        registerBtn.disabled = true;
+        registerBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Registering...';
+        errorDiv.style.display = 'none';
+
+        try {
+            // Check if username is taken
+            const usernameRef = doc(db, 'usernames', username);
+            const usernameDoc = await getDoc(usernameRef);
+
+            if (usernameDoc.exists()) {
+                throw new Error('Username already taken');
+            }
+
+            // Create Firebase user
+            const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+            const user = userCredential.user;
+            const uid = user.uid;
+
+            // Store username mapping
+            await setDoc(doc(db, 'usernames', username), {
+                uid: uid,
+                createdAt: new Date()
+            });
+
+            // Store user data
+            await setDoc(doc(db, 'users', uid), {
+                uid: uid,
+                username: username,
+                email: email,
+                createdAt: new Date()
+            });
+
+            // Show success and redirect
+            alert('Registration successful! Please login.');
+            window.location.href = '/login';
+
+        } catch (error) {
+            console.error('Registration error:', error);
+            let errorMessage = 'Registration failed. Please try again.';
+
+            if (error.code === 'auth/email-already-in-use') {
+                errorMessage = 'Email already in use';
+            } else if (error.code === 'auth/invalid-email') {
+                errorMessage = 'Invalid email address';
+            } else if (error.code === 'auth/weak-password') {
+                errorMessage = 'Password is too weak';
+            } else if (error.message) {
+                errorMessage = error.message;
+            }
+
+            errorText.textContent = errorMessage;
+            errorDiv.style.display = 'block';
+            registerBtn.disabled = false;
+            registerBtn.innerHTML = '<i class="bi bi-person-check"></i> Register';
+        }
+    });
+</script>
+{% endblock %}

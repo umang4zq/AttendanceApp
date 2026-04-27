@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+
+{% block title %}Profile - AttendanceApp{% endblock %}
+
+{% block content %}
+<div class="container mt-4 mb-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <!-- Profile Card -->
+            <div class="card shadow mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="bi bi-person-circle"></i> Profile</h4>
+                </div>
+                <div class="card-body">
+                    <div class="profile-info">
+                        <p><strong>Username:</strong> {{ username }}</p>
+                        <p><strong>Email:</strong> {{ session.get('email', 'Not available') }}</p>
+                    </div>
+                    <hr>
+                    <button class="btn btn-danger" onclick="logout()">
+                        <i class="bi bi-box-arrow-right"></i> Logout
+                    </button>
+                </div>
+            </div>
+
+            <!-- Export PDF Card -->
+            <div class="card shadow">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0"><i class="bi bi-file-earmark-pdf"></i> Export Attendance Report</h4>
+                </div>
+                <div class="card-body">
+                    <form id="exportForm">
+                        <div class="mb-3">
+                            <label for="streamSelect" class="form-label">Select Stream</label>
+                            <select class="form-select" id="streamSelect" required>
+                                <option value="">Choose stream...</option>
+                            </select>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="fromMonth" class="form-label">From Month</label>
+                                <select class="form-select" id="fromMonth" required>
+                                    <option value="">Select month...</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="toMonth" class="form-label">To Month</label>
+                                <select class="form-select" id="toMonth" required>
+                                    <option value="">Select month...</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="bi bi-download"></i> Download PDF Report
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Loading indicator -->
+                    <div id="exportLoading" class="text-center mt-3" style="display: none;">
+                        <div class="spinner-border text-success" role="status">
+                            <span class="visually-hidden">Generating PDF...</span>
+                        </div>
+                        <p class="mt-2">Generating PDF report...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Load data on page load
+    document.addEventListener('DOMContentLoaded', function () {
+        loadStreams();
+
+        // Event listeners
+        document.getElementById('streamSelect').addEventListener('change', loadMonths);
+        document.getElementById('exportForm').addEventListener('submit', exportPDF);
+    });
+
+    // Load streams
+    function loadStreams() {
+        fetch('/get-streams')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const select = document.getElementById('streamSelect');
+                    select.innerHTML = '<option value="">Choose stream...</option>';
+
+                    data.streams.forEach(stream => {
+                        const option = document.createElement('option');
+                        option.value = stream.id;
+                        option.textContent = `${stream.name} ${stream.year}`;
+                        select.appendChild(option);
+                    });
+                }
+            })
+            .catch(error => console.error('Error loading streams:', error));
+    }
+
+    // Load months for selected stream
+    function loadMonths() {
+        const streamId = document.getElementById('streamSelect').value;
+
+        if (!streamId) {
+            document.getElementById('fromMonth').innerHTML = '<option value="">Select month...</option>';
+            document.getElementById('toMonth').innerHTML = '<option value="">Select month...</option>';
+            return;
+        }
+
+        // Generate months for current and past year
+        const months = [];
+        const currentDate = new Date();
+
+        for (let i = 12; i >= 0; i--) {
+            const date = new Date(currentDate.getFullYear(), currentDate.getMonth() - i, 1);
+            const monthKey = date.toISOString().slice(0, 7);
+            const monthLabel = date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+            months.push({ key: monthKey, label: monthLabel });
+        }
+
+        // Populate month selects
+        const fromSelect = document.getElementById('fromMonth');
+        const toSelect = document.getElementById('toMonth');
+
+        fromSelect.innerHTML = '<option value="">Select month...</option>';
+        toSelect.innerHTML = '<option value="">Select month...</option>';
+
+        months.forEach(month => {
+            const option1 = document.createElement('option');
+            option1.value = month.key;
+            option1.textContent = month.label;
+            fromSelect.appendChild(option1);
+
+            const option2 = document.createElement('option');
+            option2.value = month.key;
+            option2.textContent = month.label;
+            toSelect.appendChild(option2);
+        });
+
+        // Set default values (first and last month)
+        if (months.length > 0) {
+            fromSelect.value = months[0].key;
+            toSelect.value = months[months.length - 1].key;
+        }
+    }
+
+    // Export PDF
+    function exportPDF(e) {
+        e.preventDefault();
+
+        const stream = document.getElementById('streamSelect').value;
+        const fromMonth = document.getElementById('fromMonth').value;
+        const toMonth = document.getElementById('toMonth').value;
+
+        if (!stream || !fromMonth || !toMonth) {
+            showToast('Please fill all fields', 'error');
+            return;
+        }
+
+        // Show loading
+        document.getElementById('exportLoading').style.display = 'block';
+
+        fetch('/export-pdf', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ stream, fromMonth, toMonth })
+        })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Failed to generate PDF');
+                }
+                return response.blob();
+            })
+            .then(blob => {
+                // Create download link
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Attendance_${stream}_${fromMonth}_to_${toMonth}.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                showToast('PDF downloaded successfully!', 'success');
+                document.getElementById('exportLoading').style.display = 'none';
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showToast('Failed to generate PDF', 'error');
+                document.getElementById('exportLoading').style.display = 'none';
+            });
+    }
+
+    // Logout
+    function logout() {
+        if (confirm('Are you sure you want to logout?')) {
+            window.location.href = "{{ url_for('logout') }}";
+        }
+    }
+
+    // Show toast notification
+    function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        toast.className = `toast-notification toast-${type}`;
+        toast.textContent = message;
+        document.body.appendChild(toast);
+
+        setTimeout(() => {
+            toast.classList.add('show');
+        }, 100);
+
+        setTimeout(() => {
+            toast.classList.remove('show');
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    }
+</script>
+{% endblock %}

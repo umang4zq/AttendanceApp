@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clickable="true"
+    android:focusable="true"
+    android:background="@color/white"
+    tools:context=".UpdateDetailsFragment">
+
+
+
+<!--    <TextView-->
+<!--        android:id="@+id/txt1"-->
+<!--        android:layout_width="wrap_content"-->
+<!--        android:layout_height="wrap_content"-->
+<!--        android:text="Edit information"-->
+<!--        android:textStyle="bold"-->
+<!--        android:textSize="@dimen/_16ssp"-->
+<!--        android:layout_marginTop="@dimen/_16sdp"-->
+<!--        android:textColor="@color/black"-->
+<!--        android:layout_centerHorizontal="true" />-->
+
+
+
+<!--    <com.google.android.material.textfield.TextInputLayout-->
+<!--        android:id="@+id/outlinedTextField"-->
+<!--        android:layout_width="@dimen/_280sdp"-->
+<!--        android:layout_height="wrap_content"-->
+<!--        android:layout_marginTop="@dimen/_80sdp"-->
+<!--        android:layout_centerHorizontal="true"-->
+<!--        app:boxStrokeColor="@color/lapis"-->
+<!--        android:textColorHint="@color/black"-->
+<!--        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"-->
+<!--        android:hint="Student Name">-->
+
+<!--        <com.google.android.material.textfield.TextInputEditText-->
+<!--            android:id="@+id/std_name_upd"-->
+<!--            android:layout_width="match_parent"-->
+<!--            android:layout_height="wrap_content"-->
+<!--            android:textColor="@color/black" />-->
+<!--    </com.google.android.material.textfield.TextInputLayout>-->
+
+<!--    <com.google.android.material.textfield.TextInputLayout-->
+<!--        android:id="@+id/outlinedTextField2"-->
+<!--        android:layout_width="@dimen/_280sdp"-->
+<!--        android:layout_height="wrap_content"-->
+<!--        android:layout_marginTop="@dimen/_140sdp"-->
+<!--        android:layout_centerHorizontal="true"-->
+<!--        app:boxStrokeColor="@color/lapis"-->
+<!--        android:textColorHint="@color/black"-->
+<!--        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"-->
+<!--        android:hint="Student Roll number">-->
+
+<!--        <com.google.android.material.textfield.TextInputEditText-->
+<!--            android:id="@+id/std_rollno_upd"-->
+<!--            android:layout_width="match_parent"-->
+<!--            android:layout_height="wrap_content"-->
+<!--            android:inputType="number"-->
+<!--            android:textColor="@color/black" />-->
+<!--    </com.google.android.material.textfield.TextInputLayout>-->
+
+<!--    <com.google.android.material.textfield.TextInputLayout-->
+<!--        android:id="@+id/outlinedTextField3"-->
+<!--        android:layout_width="@dimen/_280sdp"-->
+<!--        android:layout_height="wrap_content"-->
+<!--        android:layout_marginTop="@dimen/_200sdp"-->
+<!--        android:layout_centerHorizontal="true"-->
+<!--        app:boxStrokeColor="@color/lapis"-->
+<!--        android:textColorHint="@color/black"-->
+<!--        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"-->
+<!--        android:hint="Student Stream">-->
+
+<!--        <com.google.android.material.textfield.TextInputEditText-->
+<!--            android:id="@+id/std_stream_upd"-->
+<!--            android:layout_width="match_parent"-->
+<!--            android:layout_height="wrap_content"-->
+<!--            android:textColor="@color/black" />-->
+<!--    </com.google.android.material.textfield.TextInputLayout>-->
+
+<!--    <androidx.appcompat.widget.AppCompatButton-->
+<!--        android:id="@+id/update_btn"-->
+<!--        android:layout_width="@dimen/_120sdp"-->
+<!--        android:layout_height="@dimen/_36sdp"-->
+<!--        android:layout_marginTop="@dimen/_280sdp"-->
+<!--        android:layout_centerHorizontal="true"-->
+<!--        android:background="@drawable/edit_bg"-->
+<!--        android:backgroundTint="#259538"-->
+<!--        android:text="Update"-->
+<!--        android:textSize="@dimen/_12ssp"-->
+<!--        android:textColor="@color/white" />-->
+</RelativeLayout>

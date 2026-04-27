@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+
+
+    <style name="CustomDateText">
+        <item name="android:textColor">@color/black</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <style name="CustomDateTextAbsent">
+        <item name="android:textColor">@color/red</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <style name="CustomDateTextPresent">
+        <item name="android:textColor">@color/green</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <style name="WeekDayStyle">
+        <item name="android:textColor">@color/primaryColor </item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="MonthStyle">
+        <item name="android:textColor">@color/primaryColor </item>
+        <item name="android:textStyle">bold</item>
+    </style>
+        <!-- Base application theme. -->
+        <style name="Base.Theme.Demo" parent="Theme.Material3.DayNight.NoActionBar">
+            <!-- Customize your light theme here. -->
+            <item name="colorPrimary">@color/lapis</item>
+            <item name="colorPrimaryDark">@color/lapis</item>
+            <item name="colorAccent">@color/lapis</item>
+        </style>
+
+        <style name="Theme.Demo" parent="Base.Theme.Demo" />
+    <style name="CustomBottomNavStyle" parent="Widget.MaterialComponents.BottomNavigationView">
+        <!-- Set navigation background -->
+        <item name="android:background">@color/white</item>
+
+        <!-- Remove default ripple effect -->
+        <item name="itemRippleColor">@android:color/transparent</item>
+
+        <!-- Use selector for text and icon tint -->
+        <item name="itemTextColor">@color/bottom_nav_item_color</item>
+        <item name="itemIconTint">@color/bottom_nav_item_color</item>
+
+        <!-- Adjust Navigation Bar Height -->
+        <item name="android:minHeight">70dp</item>
+        <item name="android:layout_height">70dp</item>
+        <item name="android:layout_width">match_parent</item>
+
+        <!-- Increase Icon Size for Better Look -->
+        <item name="itemIconSize">26dp</item>
+    </style>
+    <style name="MyEditTextStyle">
+        <item name="android:textColor">@color/edit_text_color</item>
+    </style>
+
+
+</resources>
